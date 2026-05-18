@@ -149,12 +149,15 @@
     <?php endif; ?>
 
     <?php if (!empty($messages)): ?>
-    <div id="messages">
-        <?php foreach ($messages as $message): ?>
-            <?= $message ?>
-        <?php endforeach; ?>
-    </div>
+        <div id="messages">
+            <?php foreach ($messages as $message): ?>
+                <div class="<?= htmlspecialchars($message['type']) ?>">
+                    <?= htmlspecialchars($message['text'], ENT_QUOTES, 'UTF-8') ?>
+                </div>
+            <?php endforeach; ?>
+        </div>
     <?php endif; ?>
+
     
     <form method="POST" action="index.php">
         <!-- Скрытое поле для идентификации основной формы -->
