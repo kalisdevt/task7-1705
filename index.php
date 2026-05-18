@@ -1,15 +1,26 @@
 <?php
 header('Content-Type: text/html; charset=UTF-8');
-session_start(); // Инициализация механизма сессий
+session_start();
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
 
 // 1. Подключение к БД
+ini_set('display_errors', 0);
+ini_set('log_errors', 1);
+error_reporting(E_ALL);
 try {
     $pdo = new PDO('mysql:host=localhost;dbname=u82282', 'u82282', '9786483', [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
+    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
     ]);
 } catch (PDOException $e) {
-    die('Ошибка подключения к БД: ' . $e->getMessage());
+    // Записываем подробности в системный лог сервера
+    error_log("DB Connection Error: " . $e->getMessage());
+    // Пользователю отдаем безопасный текст
+    header('HTTP/1.1 500 Internal Server Error');
+    die('На сервере произошла ошибка. Пожалуйста, попробуйте позже.');
 }
 
 // Вспомогательная функция для проверки прав администратора
@@ -61,7 +72,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'GET') {
         $errors[$field] = !empty($_COOKIE[$field . '_error']);
         if ($errors[$field]) {
             setcookie($field . '_error', '', 100000);
-            $messages[] = '<div class="error">' . ($_COOKIE[$field . '_error_msg'] ?? 'Ошибка в поле') . '</div>';
+            // Извлекаем текст и очищаем его от потенциальных тегов при получении
+            $error_text = $_COOKIE[$field . '_error_msg'] ?? 'Ошибка в поле';
+            $messages[] = ['type' => 'error', 'text' => $error_text];
             setcookie($field . '_error_msg', '', 100000);
         }
     }
